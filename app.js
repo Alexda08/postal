@@ -127,7 +127,8 @@
           '<span class="washi"></span>' +
           '<span class="foto-marco">' +
             '<span class="foto-hueco">Vuestra foto</span>' +
-            (d.foto ? '<img class="foto" src="' + esc(d.foto) + '" alt="">' : '') +
+            (d.foto ? '<img class="foto" src="' + esc(d.foto) + '" alt=""' +
+              (d.encuadre ? ' style="object-position:' + esc(d.encuadre) + '"' : '') + '>' : '') +
             '<span class="pie">' + esc(d.pie) + '</span>' +
           '</span>' +
         '</span>' +
