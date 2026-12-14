@@ -9,7 +9,7 @@
   var MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
   var CLAVE = 'canelons-21'; // debe coincidir con herramientas/codificar.js
   var STORAGE = 'postales-abiertas-v1';
-  var HORA = C.unlockHour + ':00';
+  var HORA = (C.unlockHour === 1 ? 'la ' : 'las ') + C.unlockHour + ':00'; // "a la 1:00" / "a las 7:00"
 
   /* ── Iconos ─────────────────────────────────────────── */
   function candado(size, color) {
@@ -171,10 +171,10 @@
 
   function textoSeAbre(d, t) {
     var n = diasHasta(d, t);
-    if (n <= 0) return 'Se abre hoy a las ' + HORA;
-    if (n === 1) return 'Se abre mañana a las ' + HORA;
-    if (n <= 6) return 'Se abre el ' + DIAS_SEMANA[d.dow] + ' a las ' + HORA;
-    return 'Se abre el ' + DIAS_SEMANA[d.dow] + ' ' + d.dd + ' a las ' + HORA;
+    if (n <= 0) return 'Se abre hoy a ' + HORA;
+    if (n === 1) return 'Se abre mañana a ' + HORA;
+    if (n <= 6) return 'Se abre el ' + DIAS_SEMANA[d.dow] + ' a ' + HORA;
+    return 'Se abre el ' + DIAS_SEMANA[d.dow] + ' ' + d.dd + ' a ' + HORA;
   }
 
   function vistaBloqueada(d, t) {

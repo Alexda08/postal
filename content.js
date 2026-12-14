@@ -1,5 +1,5 @@
 window.POSTALES = {
-  "unlockHour": 7,
+  "unlockHour": 1,
   "timezone": "Europe/Madrid",
   "firma": "— Alex",
   "direccion": [
