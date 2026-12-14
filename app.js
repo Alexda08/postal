@@ -233,12 +233,16 @@
     return '<nav class="tira" aria-label="Tus postales"><p class="tira-etq">Tus postales</p><div class="casillas">' + html + '</div></nav>';
   }
 
-  function sorpresa(s) {
+  function sorpresa(s, abierto) {
     var icono = ICONOS[s.icono] || '';
-    return '<button class="sorpresa" type="button" aria-label="Abrir el sobre sorpresa">' +
+    var boton = '<button class="sorpresa' + (abierto ? '' : ' sorpresa-cerrada') + '" type="button" aria-label="' +
+        (abierto ? 'Abrir el sobre sorpresa' : 'Sobre sorpresa, todavía cerrado') + '">' +
         '<svg width="112" height="76" viewBox="0 0 112 76" aria-hidden="true"><path d="M0 0 L56 42 L112 0" fill="#ECC3BA" stroke="#C98E83" stroke-width="1"/></svg>' +
         '<span class="sorpresa-lacre">?</span>' +
-      '</button>' +
+      '</button>';
+    // Si el día aún está bloqueado, el sobre asoma pero el vale no está ni en la página
+    if (!abierto) return boton;
+    return boton +
       '<div class="velo" role="dialog" aria-modal="true" aria-label="Sobre sorpresa" hidden>' +
         '<div class="popup">' +
           '<svg width="300" height="120" viewBox="0 0 300 120" aria-hidden="true"><path d="M0 120 L0 40 L150 -40 L300 40 L300 120 Z" fill="#ECC3BA" stroke="#C98E83" stroke-width="1"/><path d="M0 40 L150 110 L300 40" fill="none" stroke="#C98E83" stroke-width="1"/></svg>' +
@@ -264,7 +268,7 @@
 
     pantalla.innerHTML =
       cabecera(estado.ver, abierto) +
-      (abierto && d.sorpresa ? sorpresa(d.sorpresa) : '') +
+      (d.sorpresa ? sorpresa(d.sorpresa, abierto) : '') +
       (abierto ? vistaAbierta(d) : vistaBloqueada(d, t)) +
       tira(ab, t, abierto);
 
@@ -380,6 +384,14 @@
   }
 
   /* ── Sorpresa ──────────────────────────────────────── */
+  // Día bloqueado: el sobre solo se menea, todavía no se abre
+  function sacudir(el) {
+    if (!el.animate || reducirMovimiento()) return;
+    el.animate([
+      { transform: 'rotate(-52deg)' }, { transform: 'rotate(-44deg)' }, { transform: 'rotate(-60deg)' },
+      { transform: 'rotate(-48deg)' }, { transform: 'rotate(-52deg)' }
+    ], { duration: 450, easing: 'ease-in-out' });
+  }
   function abrirSorpresa() {
     estado.sorpresa = true;
     var v = $('.velo'); v.hidden = false;
@@ -398,6 +410,7 @@
     if (el.classList.contains('sobre')) abrirSobre();
     else if (el.classList.contains('postal')) girar();
     else if (el.classList.contains('volver')) volverAlSobre();
+    else if (el.classList.contains('sorpresa-cerrada')) sacudir(el);
     else if (el.classList.contains('sorpresa')) abrirSorpresa();
     else if (el.classList.contains('guardar')) cerrarSorpresa();
     else if (el.hasAttribute('data-dia')) {
