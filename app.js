@@ -106,7 +106,7 @@
   function cabecera(i, abierto) {
     return '<header class="cabecera">' +
       '<p class="subtitulo">Semana de exámenes · día ' + (i + 1) + ' de ' + dias.length + '</p>' +
-      '<div class="titulo-fila"><h1 class="titulo">' + (abierto ? 'Buenos días, amor' : 'Todavía no...') + '</h1>' +
+      '<div class="titulo-fila"><h1 class="titulo">' + (abierto ? 'Buenos días, amoriño' : 'Todavía no...') + '</h1>' +
       '<img class="elefante-cabecera" src="assets/elefante.svg" width="46" height="29" alt="elefante"></div>' +
       '</header>';
   }
@@ -274,8 +274,21 @@
 
     var img = $('.foto');
     if (img) img.addEventListener('error', function () { img.hidden = true; });
+    ajustarTitulo();
     if (!abierto) actualizarCuenta();
     if (abierto && estado.abierta) ajustarFrase();
+  }
+
+  /* El título en una sola línea: 42 px, o algo menos si no cabe */
+  function ajustarTitulo() {
+    var h = $('.titulo');
+    if (!h) return;
+    var size = 42;
+    h.style.fontSize = size + 'px';
+    while (h.offsetHeight > size * 1.6 && size > 30) {
+      size -= 1;
+      h.style.fontSize = size + 'px';
+    }
   }
 
   /* La frase entre 20 y 23 px, lo más grande que quepa */
@@ -454,6 +467,6 @@
       document.head.appendChild(l);
     }
     irA(i);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarFrase);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ajustarTitulo(); ajustarFrase(); });
   })();
 })();
