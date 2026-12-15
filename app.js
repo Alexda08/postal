@@ -285,10 +285,11 @@
     var size = 23;
     el.style.fontSize = size + 'px';
     el.style.lineHeight = '1.2';
-    while (el.scrollHeight > el.clientHeight + 1 && size > 20) {
+    // Normalmente entre 20 y 23 px; si la frase es larga, baja hasta 17 px y aprieta el interlineado
+    while (el.scrollHeight > el.clientHeight + 1 && size > 17) {
       size -= 0.5;
       el.style.fontSize = size + 'px';
-      el.style.lineHeight = size <= 21 ? '1.15' : '1.2';
+      el.style.lineHeight = size < 20 ? '1.08' : (size <= 21 ? '1.15' : '1.2');
     }
   }
 
