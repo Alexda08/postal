@@ -17,6 +17,7 @@
       '" stroke-width="1.8" stroke-linecap="round" aria-label="bloqueada" role="img"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   }
   var ICONOS = {
+    maleta: '<svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="#3A2A20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="maleta"><path d="M25 10 V6.5 a2.5 2.5 0 0 1 2.5 -2.5 h9 a2.5 2.5 0 0 1 2.5 2.5 V10"/><rect x="14" y="10" width="36" height="25" rx="4" fill="#E8875E"/><path d="M14 18 H50" /><path d="M23 10 V35 M41 10 V35" stroke="#FBF6EC" stroke-width="3"/><circle cx="19" cy="37.5" r="1.8" fill="#3A2A20" stroke="none"/><circle cx="45" cy="37.5" r="1.8" fill="#3A2A20" stroke="none"/><path d="M54 8 l1.2 2.6 2.8 .4 -2 2 .5 2.8 -2.5 -1.3 -2.5 1.3 .5 -2.8 -2 -2 2.8 -.4 Z" fill="#1A8BAA" stroke="none"/></svg>',
     sushi: '<svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="#3A2A20" stroke-width="1.6" role="img" aria-label="sushi"><ellipse cx="18" cy="20" rx="14" ry="14" fill="#2E3B2F"/><ellipse cx="18" cy="20" rx="9" ry="9" fill="#FBF6EC"/><circle cx="18" cy="20" r="4" fill="#E8875E" stroke="none"/><rect x="36" y="18" width="26" height="14" rx="6" fill="#FBF6EC"/><path d="M37 18 C42 8 56 8 61 18 Z" fill="#F0997B"/></svg>'
   };
 
