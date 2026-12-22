@@ -1,0 +1,143 @@
+/* Buzón. Se carga después de ../styles.css y reutiliza sobre, postal, lacre y vale. */
+:root { --andrea: #7A2A24; }
+
+.pantalla { padding-bottom: 32px; }
+.titulo { overflow-wrap: anywhere; }
+.lacre.de-andrea, .mini-lacre.de-andrea { background: var(--andrea); }
+
+.boton {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 50px; padding: 10px 20px;
+  background: var(--acento-oscuro); color: var(--papel);
+  border-radius: 25px; font-size: 16px; text-align: center;
+}
+.boton[disabled] { opacity: .55; cursor: default; }
+.enlace {
+  font-size: 14px; color: var(--secundario); text-decoration: underline;
+  min-height: 44px; padding: 0 4px;
+}
+.atras { align-self: flex-start; margin: -10px 0 -10px -4px; }
+
+/* ── ¿Quién eres? ─────────────────────────────────────── */
+.quien { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px; }
+.quien .titulo { text-align: center; }
+.quien-sobres { display: flex; gap: 16px; width: 100%; }
+.quien-sobres .mini { flex: 1; }
+
+/* ── Buzón ────────────────────────────────────────────── */
+.escena { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.escena > button, .escena > div { display: block; border-radius: 8px; }
+.escena svg { display: block; }
+.bandera { transform-origin: 176px 76px; transform: rotate(90deg); transition: transform .5s cubic-bezier(.3,.7,.3,1); }
+.con-cartas .bandera { transform: none; }
+.escena-texto { font-family: 'Caveat', cursive; font-size: 24px; color: var(--firma); text-align: center; }
+
+.pestanas { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--lineas); }
+.pestana { min-height: 44px; text-align: center; font-size: 15px; color: var(--secundario); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.pestana[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--acento); }
+
+.panel { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+.vacio { font-size: 15px; line-height: 1.45; color: var(--secundario); text-align: center; padding: 22px 16px; }
+
+.mini { display: flex; flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
+.mini-sobre, .mini-postal { position: relative; display: block; width: 100%; aspect-ratio: 330 / 214; border-radius: 5px; }
+.mini-sobre { background: #EAD9BE; border: 1px solid #C9AE86; overflow: hidden; }
+.mini-sobre svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mini-lacre {
+  position: absolute; left: 50%; top: 55%; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+  border-radius: 50%; background: var(--acento); color: #F6E3DF;
+  font-family: 'Caveat', cursive; font-size: 21px; line-height: 32px; text-align: center;
+}
+.mini-sobre.gris { background: #E6DDCF; border-color: #CBBCA5; }
+.mini-sobre.gris .mini-lacre { background: #8C7F70; display: flex; align-items: center; justify-content: center; }
+.mini-sobre.gris .mini-lacre svg { position: static; width: 15px; height: 15px; }
+.mini-postal { background: #fff; border: 1px solid #E0D6C6; padding: 5px; }
+.mini:nth-child(odd) .mini-postal { transform: rotate(-1.5deg); }
+.mini:nth-child(even) .mini-postal { transform: rotate(1deg); }
+.mini-postal .pie { left: 5px; bottom: 5px; padding: 0 5px; font-size: 14px; line-height: 1.3; }
+.titulo:focus { outline: none; }
+.mini-nota { font-size: 13px; line-height: 1.3; color: var(--secundario); }
+.mini-nota b { font-weight: 500; color: var(--acento-oscuro); }
+
+/* Postal sin foto: el elefante en grande */
+.sin-foto { position: absolute; inset: 0; background: #DCE9E6; display: flex; align-items: center; justify-content: center; }
+.sin-foto img { width: 44%; height: auto; display: block; }
+
+.pie-buzon { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nota-prueba { font-size: 13px; line-height: 1.4; color: var(--secundario); text-align: center; }
+
+/* ── Vales ────────────────────────────────────────────── */
+.vales-titulo { margin: 6px 0 0; font-size: 15px; font-weight: 500; color: var(--tinta); }
+.panel .vale { width: 100%; margin: 0; animation: none; }
+.vale.canjeado { border-color: #C9AE86; }
+.vale.canjeado .vale-titulo { text-decoration: line-through; text-decoration-thickness: 1px; }
+.vale-accion { font-size: 14px; color: var(--acento-oscuro); text-decoration: underline; min-height: 44px; padding: 0 12px; margin-bottom: -10px; }
+.vale-estado { font-family: 'Caveat', cursive; font-size: 21px; color: var(--andrea); }
+.vale svg { flex: none; }
+
+/* ── Escribir ─────────────────────────────────────────── */
+.escribir { display: flex; flex-direction: column; gap: 26px; }
+.paso { display: flex; flex-direction: column; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.paso-titulo { margin: 0; padding: 0; font-size: 17px; font-weight: 500; color: var(--tinta); }
+.papel { position: relative; width: 100%; max-width: 350px; aspect-ratio: 346 / 232; margin: 0 auto; }
+.papel .cara-detras, .papel .cara-delante { transform: none; }
+.papel .foto-marco { touch-action: none; }
+.papel .foto { cursor: grab; }
+.elegir {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: #DCE9E6; color: var(--acento-oscuro); font-size: 16px; text-align: center;
+}
+.elegir img { width: 90px; height: auto; }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ayuda-mini { font-size: 14px; line-height: 1.4; color: var(--secundario); }
+.error { font-size: 14px; line-height: 1.4; color: #7A2A24; }
+
+.campo { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--secundario); width: 100%; text-align: left; }
+.campo input {
+  width: 100%; min-height: 44px; padding: 6px 12px;
+  background: var(--papel); border: 1px solid var(--borde-papel); border-radius: 6px;
+  color: var(--tinta); font-family: 'Caveat', cursive; font-size: 22px;
+}
+.campo input[type="date"] { font-family: inherit; font-size: 16px; }
+.campo input:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.campo input::placeholder, .frase-editor::placeholder { color: #8A7663; opacity: 1; }
+
+.frase-editor {
+  width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; resize: none; outline: none;
+  color: var(--tinta-frase); caret-color: var(--acento);
+}
+.cara-detras:focus-within { border-color: var(--acento); }
+
+.iconos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.icono {
+  min-height: 56px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--borde-papel); border-radius: 6px; background: #fff;
+}
+.icono[aria-pressed="true"] { border: 2px solid var(--acento); }
+.papel-vale { background: var(--papel); border: 2px dashed var(--acento); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.papel-vale .campo input { background: #fff; }
+.meter-vale {
+  min-height: 64px; width: 100%; border: 2px dashed #C98E83; border-radius: 6px; background: #F2D3CC;
+  text-align: center; font-size: 16px; color: var(--tinta);
+}
+
+.opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opcion { min-height: 48px; text-align: center; border: 1px solid var(--borde-papel); border-radius: 6px; background: var(--papel); font-size: 15px; }
+.opcion[aria-pressed="true"] { border: 2px solid var(--acento); }
+
+/* ── Aviso ────────────────────────────────────────────── */
+.aviso {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10;
+  width: max-content; max-width: calc(100% - 40px);
+  background: var(--tinta); color: var(--papel); border-radius: 22px; padding: 12px 20px; font-size: 15px; text-align: center;
+}
+.velo { position: fixed; }
+.sorpresa { top: 176px; }
+
+@media (prefers-reduced-motion: reduce) { .bandera { transition: none; } }
+
+/* Móviles bajitos o estrechos */
+@media (max-height: 700px) { .sorpresa { top: auto; bottom: 16px; } }
+@media (max-width: 379px) { .papel .linea-direccion { font-size: 4.5vw; } }
