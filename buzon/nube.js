@@ -105,7 +105,7 @@
     return cuerpo(m.id).then(function (t) {
       if (!t) { c.cerrada = true; return c; } // todavía no es su día
       return descifrar(m.id, m.de, t).then(function (x) {
-        ['foto', 'encuadre', 'pie', 'frase', 'xl', 'vale'].forEach(function (k) { c[k] = x[k]; });
+        ['foto', 'encuadre', 'pie', 'frase', 'xl', 'cuando', 'vale'].forEach(function (k) { c[k] = x[k]; });
         if (c.vale) c.vale.numero = numero(m.numero);
         return c;
       }, function () { console.warn('Carta ilegible: ' + m.id); return null; }); // una rota no deja sin buzón
@@ -134,7 +134,7 @@
 
     enviar: function (c) {
       var vale = c.vale && { titulo: c.vale.titulo, sub: c.vale.sub, validez: c.vale.validez, icono: c.vale.icono };
-      return cifrar(c.id, c.de, { foto: c.foto, encuadre: c.encuadre, pie: c.pie, frase: c.frase, xl: c.xl, vale: vale }).then(function (t) {
+      return cifrar(c.id, c.de, { foto: c.foto, encuadre: c.encuadre, pie: c.pie, frase: c.frase, xl: c.xl, cuando: c.cuando, vale: vale }).then(function (t) {
         return llamar('buzon_enviar', { p_id: c.id, p_de: c.de, p_desde: c.desde || null, p_vale: !!vale, p_cuerpo: t }).then(function (r) {
           guardarCache(c.id, t);
           c.enviada = r.enviada;

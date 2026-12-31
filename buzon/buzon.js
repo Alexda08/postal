@@ -52,8 +52,11 @@
   function recibidas() { return cartas.filter(function (c) { return c.para === yo; }); }
   function enviadas() { return cartas.filter(function (c) { return c.de === yo; }); }
   function claseLacre(de) { return de === 'andrea' ? ' de-andrea' : ''; }
-  function nuevoBorrador() { return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), foto: '', x: 50, y: 50, pie: '', frase: '', xl: false, vale: null, conDia: false, desde: '' }; }
-  var edicion = null; // { conDia, desde } mientras se cambia el día de una postal ya enviada
+  function nuevoBorrador() { return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), foto: '', x: 50, y: 50, pie: '', frase: '', xl: false, vale: null, modo: 'ya', desde: '', cuando: '' }; }
+  var MOTIVOS = ['me eches de menos', 'tengas un mal día', 'no puedas dormir', 'necesites un abrazo', 'algo te salga genial'];
+  function limpiarMotivo(s) { return s.trim().replace(/^(á|a)brela\s+/i, '').replace(/^cuando\s+/i, '').replace(/[\s.…]+$/, ''); }
+  function guardada(c) { return !!c.cuando && !c.abierta; } // espera su momento, no un día
+  var edicion = null; // { modo, desde } mientras se cambia el día de una postal ya enviada
   function eligeDia() { return edicion || borrador; }
   function manana() {
     var d = new Date(); d.setDate(d.getDate() + 1);
@@ -105,7 +108,7 @@
     var cuerpo = '<span class="sobre-cuerpo"><svg width="330" height="214" viewBox="0 0 330 214" aria-hidden="true">' +
       (cerrado ? '<path d="M0 0 L165 118 L330 0" fill="#DDD2C0" stroke="' + linea + '"/>' : '') +
       '<path d="M0 214 L132 100 M330 214 L198 100" fill="none" stroke="' + linea + '"/></svg></span>';
-    var para = '<span class="sobre-para">Para ' + NOMBRE[c.para] + '</span>';
+    var para = '<span class="sobre-para' + (c.cuando ? ' sobre-cuando' : '') + '">' + (c.cuando ? 'Ábrela cuando ' + esc(c.cuando) : 'Para ' + NOMBRE[c.para]) + '</span>';
     if (cerrado) return '<div class="sobre sobre-bloqueado" role="img" aria-label="Sobre todavía cerrado">' + cuerpo + '<span class="lacre-candado">' + CANDADO + '</span>' + para + '</div>';
     return '<button class="sobre" type="button" aria-label="' + etiqueta + '">' + cuerpo +
       '<span class="solapa"><svg width="328" height="120" viewBox="0 0 328 120" aria-hidden="true"><path d="M0 0 L165 118 L330 0" fill="#E2CDAA" stroke="#C9AE86"/></svg>' +
@@ -121,7 +124,8 @@
         '<path d="M0 214 L132 100 M330 214 L198 100 M0 0 L165 118 L330 0" fill="none" stroke="' + (cerrada ? '#CBBCA5' : '#C9AE86') + '" stroke-width="2"/></svg>' +
         '<span class="mini-lacre' + claseLacre(c.de) + '">' + (cerrada ? CANDADO : 'A') + '</span></span>';
     }
-    if (mia) nota = c.abierta ? diaMes(c.enviada) + ' · abierta' : (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : diaMes(c.enviada) + ' · sin abrir');
+    if (guardada(c)) nota = 'Ábrela cuando <b>' + esc(c.cuando) + '</b>';
+    else if (mia) nota = c.abierta ? diaMes(c.enviada) + ' · abierta' : (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : diaMes(c.enviada) + ' · sin abrir');
     else if (cerrada) nota = 'Se abre el ' + diaMes(abreEl(c));
     else if (!c.abierta) nota = '<b>Sin abrir</b> · ' + diaMes(c.enviada);
     else nota = diaMes(c.enviada) + (c.vale && !c.valeVisto ? ' · <b>lleva algo más</b>' : '');
@@ -182,9 +186,11 @@
 
   function verBuzon() {
     var mias = recibidas();
-    var nuevas = mias.filter(function (c) { return !c.abierta && !cerradaAun(c); });
+    var nuevas = mias.filter(function (c) { return !c.abierta && !cerradaAun(c) && !c.cuando; });
+    var guardadas = mias.filter(guardada).length;
     var enCamino = mias.filter(cerradaAun).length;
     var texto = nuevas.length === 1 ? 'Tienes una postal sin abrir' : nuevas.length ? 'Tienes ' + nuevas.length + ' postales sin abrir'
+      : guardadas ? (guardadas === 1 ? 'Tienes un sobre guardado para su momento' : 'Tienes ' + guardadas + ' sobres guardados para su momento')
       : enCamino ? 'Hay un sobre esperando su día' : 'Hoy no hay nada nuevo';
     var dibujo = dibujoBuzon(nuevas.length);
     var primera = nuevas[nuevas.length - 1];
@@ -206,7 +212,11 @@
     var mia = pestana === 'enviadas';
     var lista = mia ? enviadas() : recibidas();
     if (!lista.length) return '<p class="vacio">' + (mia ? 'Aquí verás las postales que envíes y si ya las ha abierto.' : 'Cuando ' + NOMBRE[otro()] + ' te escriba, el sobre aparecerá aquí.') + '</p>';
-    return '<div class="cartas">' + lista.map(function (c) { return mini(c, mia); }).join('') + '</div>';
+    function rejilla(l) { return '<div class="cartas">' + l.map(function (c) { return mini(c, mia); }).join('') + '</div>'; }
+    var esperan = mia ? [] : lista.filter(guardada);
+    if (!esperan.length) return rejilla(lista);
+    var resto = lista.filter(function (c) { return !guardada(c); });
+    return '<h2 class="vales-titulo">Para cuando las necesites</h2>' + rejilla(esperan) + (resto.length ? '<h2 class="vales-titulo">Las demás</h2>' + rejilla(resto) : '');
   }
 
   function panelVales() {
@@ -231,13 +241,15 @@
     var mia = c.de === yo;
     var cerrada = !mia && cerradaAun(c);
     var abierta = mia || c.abierta;
-    var titulo = mia ? 'Para ' + NOMBRE[c.para] : cerrada ? 'Todavía no...' : 'De ' + NOMBRE[c.de];
+    var espera = !mia && guardada(c);
+    var titulo = mia ? 'Para ' + NOMBRE[c.para] : espera ? 'Ábrela cuando...' : cerrada ? 'Todavía no...' : 'De ' + NOMBRE[c.de];
 
-    pantalla.innerHTML = atras() + cabecera(mia ? 'Enviada el ' + diaMes(c.enviada) : 'Llegó el ' + diaMes(c.enviada), titulo) +
+    pantalla.innerHTML = atras() + cabecera(mia ? 'Enviada el ' + diaMes(c.enviada) : espera ? 'De ' + NOMBRE[c.de] + ', llegó el ' + diaMes(c.enviada) : llegada(c), titulo) +
       (c.vale && !cerrada ? '<button class="sorpresa" type="button" aria-label="Abrir el sobrecito que venía dentro"' + (abierta ? '' : ' hidden') + '><svg width="112" height="76" viewBox="0 0 112 76" aria-hidden="true"><path d="M0 0 L56 42 L112 0" fill="#ECC3BA" stroke="#C98E83"/></svg><span class="sorpresa-lacre">?</span></button>' : '') +
       '<div class="centro">' +
         '<div class="estado estado-sobre"' + (abierta ? ' hidden' : '') + '>' + sobre(c, cerrada, 'Abrir la postal de ' + NOMBRE[c.de]) +
-          '<p class="ayuda">' + (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : 'Toca el lacre para abrir tu postal') + '</p></div>' +
+          (espera ? '<div class="momento" id="momento">' + preguntaMomento(false) + '</div>'
+            : '<p class="ayuda">' + (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : 'Toca el lacre para abrir tu postal') + '</p>') + '</div>' +
         (cerrada ? '' : '<div class="estado estado-carta"' + (abierta ? '' : ' hidden') + '><div class="postal-persp' + (c.xl ? ' xl' : '') + '"><button class="postal" type="button" aria-label="Dar la vuelta a la postal">' +
           '<span class="cara cara-delante"><span class="washi"></span>' + delante(c) + '</span>' +
           '<span class="cara cara-detras' + (c.xl ? ' hoja' : '') + '">' + detras(c, '<span class="frase' + (c.xl ? ' frase-larga' : '') + '">' + esc(c.frase) + '</span>') + '</span>' +
@@ -248,8 +260,19 @@
     if (abierta) ajustar($('.frase'), 15);
   }
 
+  function llegada(c) { return c.cuando ? 'Para cuando ' + c.cuando : 'Llegó el ' + diaMes(c.enviada); }
+
+  /* Un sobre que espera su momento no se abre de un solo toque: no se puede volver a cerrar */
+  function preguntaMomento(si) {
+    return si
+      ? '<p class="escena-texto">¿Es el momento?</p><p class="ayuda">Una vez abierta, ya no se puede volver a cerrar.</p>' +
+        '<button class="boton" type="button" data-momento="abrir">Sí, abrirla</button><button class="enlace" type="button" data-ir="/">Todavía no</button>'
+      : '<p class="ayuda">Guárdala hasta entonces. Cuando llegue el momento, toca el lacre.</p>';
+  }
+
   /* Mientras no la haya abierto, quien la envía puede cambiarle el día */
   function pintarCambio(c) {
+    if (c.cuando) { $('#cambio-dia').innerHTML = '<p class="ayuda">En el sobre pone: Ábrela cuando ' + esc(c.cuando) + '</p>'; return; }
     $('#cambio-dia').innerHTML = edicion
       ? '<h2 class="paso-titulo">¿Cuándo la puede abrir?</h2><div id="zona-dia"></div><p class="error" id="error-dia" role="alert" hidden></p>' +
         '<button class="boton" type="button" data-cambio="guardar">Guardar el día</button><button class="enlace" type="button" data-cambio="no">Dejarlo como estaba</button>'
@@ -259,14 +282,14 @@
   }
   function cambiarDia(c, que) {
     if (que === 'guardar') return guardarDia(c);
-    edicion = que === 'si' ? { conDia: c.desde >= manana(), desde: c.desde >= manana() ? c.desde : '' } : null;
+    edicion = que === 'si' ? (c.desde >= manana() ? { modo: 'dia', desde: c.desde } : { modo: 'ya', desde: '' }) : null;
     pintarCambio(c);
     $(edicion ? '[data-dia][aria-pressed="true"]' : '[data-cambio="si"]').focus({ preventScroll: true });
     if (edicion) $('#cambio-dia').scrollIntoView({ block: 'nearest' });
   }
   function guardarDia(c) {
-    var desde = edicion.conDia ? edicion.desde : '', boton = $('[data-cambio="guardar"]');
-    if (edicion.conDia && !(desde >= manana())) { error('dia', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
+    var desde = edicion.modo === 'dia' ? edicion.desde : '', boton = $('[data-cambio="guardar"]');
+    if (edicion.modo === 'dia' && !(desde >= manana())) { error('dia', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
     boton.disabled = true; boton.textContent = 'Guardando...';
     A.cambiarDia(c.id, desde).then(function (hecho) {
       if (hecho) c.desde = desde; else c.abierta = true;
@@ -327,7 +350,10 @@
     [$('.ayuda-giro'), sorpresa].forEach(function (el) { if (el) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 950, fill: 'backwards' }); });
     s.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(50px)', opacity: 0 }], { duration: 450, delay: 600, easing: 'ease-in', fill: 'forwards' }).onfinish = fin;
 
-    function mostrar() { zonaCarta.hidden = false; if (sorpresa) sorpresa.hidden = false; ajustar($('.frase'), 15); }
+    function mostrar() {
+      if (c.cuando) { $('.titulo').textContent = 'De ' + NOMBRE[c.de]; $('.subtitulo').textContent = llegada(c); }
+      zonaCarta.hidden = false; if (sorpresa) sorpresa.hidden = false; ajustar($('.frase'), 15);
+    }
     function fin() {
       animando = false;
       if (s.parentNode === pantalla) pantalla.removeChild(s);
@@ -413,9 +439,11 @@
 
   function pintarDia() {
     var b = eligeDia();
-    $('#zona-dia').innerHTML = '<div class="opciones"><button class="opcion" type="button" data-dia="no" aria-pressed="' + !b.conDia + '">En cuanto llegue</button>' +
-      '<button class="opcion" type="button" data-dia="si" aria-pressed="' + b.conDia + '">Un día concreto</button></div>' +
-      (b.conDia ? '<label class="campo" style="margin-top:12px">No se abre hasta el<input type="date" id="desde" min="' + manana() + '" value="' + esc(b.desde) + '"></label>' : '');
+    function opcion(modo, texto) { return '<button class="opcion" type="button" data-dia="' + modo + '" aria-pressed="' + (b.modo === modo) + '">' + texto + '</button>'; }
+    $('#zona-dia').innerHTML = '<div class="opciones">' + opcion('ya', 'En cuanto llegue') + opcion('dia', 'Un día concreto') + (edicion ? '' : opcion('cuando', 'Ábrela cuando...')) + '</div>' +
+      (b.modo === 'cuando' ? '<label class="campo" style="margin-top:12px">Ábrela cuando<input id="cuando" maxlength="40" autocomplete="off" autocapitalize="none" value="' + esc(b.cuando) + '"></label>' +
+        '<div class="motivos">' + MOTIVOS.map(function (m) { return '<button class="motivo" type="button" data-motivo="' + m + '">' + m + '</button>'; }).join('') + '</div>' : '') +
+      (b.modo === 'dia' ? '<label class="campo" style="margin-top:12px">No se abre hasta el<input type="date" id="desde" min="' + manana() + '" value="' + esc(b.desde) + '"></label>' : '');
   }
 
   function error(id, texto) { var e = $('#error-' + id); if (e) { e.textContent = texto || ''; e.hidden = !texto; } }
@@ -442,14 +470,16 @@
     if (!b.frase.trim()) { error('frase', 'Falta el mensaje.'); $('#frase').focus(); return; }
     if (!comprobarFrase()) { $('#frase').focus(); return; }
     if (b.vale && !b.vale.titulo.trim()) { error('enviar', 'Escribe por qué es el vale, o quítalo.'); $('[data-v="titulo"]').focus(); return; }
-    if (b.conDia && !(b.desde >= manana())) { error('enviar', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
+    if (b.modo === 'dia' && !(b.desde >= manana())) { error('enviar', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
+    var motivo = b.modo === 'cuando' ? limpiarMotivo(b.cuando) : '';
+    if (b.modo === 'cuando' && !motivo) { error('enviar', 'Escribe cuándo la tiene que abrir.'); $('#cuando').focus(); return; }
 
     var ultimo = cartas.reduce(function (n, c) { return c.vale ? Math.max(n, parseInt(String(c.vale.numero).replace(/\D/g, ''), 10) || 0) : n; }, 0);
     var c = {
       id: b.id, // el mismo si hay que reintentar, para no enviarla dos veces
       de: yo, para: otro(), enviada: Date.now(),
       foto: b.foto, encuadre: b.x + '% ' + b.y + '%', pie: b.foto ? b.pie.trim() : '', frase: b.frase.trim(), xl: b.xl,
-      desde: b.conDia ? b.desde : '',
+      desde: b.modo === 'dia' ? b.desde : '', cuando: motivo,
       vale: b.vale ? {
         titulo: b.vale.titulo.trim(), sub: b.vale.sub.trim(), icono: b.vale.icono,
         validez: 'Válido: ' + (b.vale.validez.trim() || 'cuando quieras'), numero: 'Nº ' + ('00' + (ultimo + 1)).slice(-3)
@@ -499,11 +529,16 @@
       if (el.id === 'pasar-xl') { var f = $('#frase'); f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
       else $('#tamanos [data-tamano="' + d.tamano + '"]').focus();
     }
-    else if (d.dia) { var b = eligeDia(); b.conDia = d.dia === 'si'; if (b.conDia && !b.desde) b.desde = manana(); error('dia'); pintarDia(); $('[data-dia="' + d.dia + '"]').focus(); }
+    else if (d.dia) { var b = eligeDia(); b.modo = d.dia; if (b.modo === 'dia' && !b.desde) b.desde = manana(); error('enviar'); error('dia'); pintarDia(); $('[data-dia="' + d.dia + '"]').focus(); }
+    else if (d.motivo) { borrador.cuando = d.motivo; $('#cuando').value = d.motivo; error('enviar'); }
+    else if (d.momento) abrirSobre(carta(idRuta()));
     else if (d.cambio) cambiarDia(carta(idRuta()), d.cambio);
     else if (el.classList.contains('guardar')) cerrarVale();
     else if (el.classList.contains('sorpresa')) abrirVale(carta(idRuta()));
-    else if (el.classList.contains('sobre')) abrirSobre(carta(idRuta()));
+    else if (el.classList.contains('sobre')) {
+      if ($('#momento')) { $('#momento').innerHTML = preguntaMomento(true); $('[data-momento]').focus({ preventScroll: true }); $('#momento').scrollIntoView({ block: 'nearest' }); }
+      else abrirSobre(carta(idRuta()));
+    }
     else if (el.classList.contains('postal')) {
       girar(el);
     }
@@ -513,6 +548,7 @@
     if (t.id === 'pie') { borrador.pie = t.value; pintarPie(); }
     else if (t.id === 'frase') { borrador.frase = t.value; comprobarFrase(); }
     else if (t.id === 'desde') { eligeDia().desde = t.value; error('dia'); }
+    else if (t.id === 'cuando') borrador.cuando = t.value;
     else if (t.dataset.v) borrador.vale[t.dataset.v] = t.value;
   });
   pantalla.addEventListener('change', function (e) {
