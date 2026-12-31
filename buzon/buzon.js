@@ -42,7 +42,7 @@
   function guardarQuien(q) { yo = q; try { if (q) localStorage.setItem(QUIEN, q); else localStorage.removeItem(QUIEN); } catch (e) { /* modo privado */ } }
   function otro() { return yo === 'alex' ? 'andrea' : 'alex'; }
   function diaMes(ms) { var d = new Date(ms); return d.getDate() + ' ' + MESES[d.getMonth()]; }
-  function abreEl(c) { return c.desde ? new Date(c.desde + 'T00:00:00').getTime() : 0; }
+  function abreEl(c) { return c.desde ? new Date(c.desde + 'T00:01:00').getTime() : 0; }
   function cerradaAun(c) { return c.cerrada || (!c.abierta && Date.now() < abreEl(c)); }
   function ruta() { var h = location.hash, i = h.indexOf('/'); return i < 0 ? '/' : h.slice(i); }
   function ir(r) { location.hash = base + r; }
@@ -265,7 +265,7 @@
       '<div class="centro">' +
         '<div class="estado estado-sobre"' + (abierta ? ' hidden' : '') + '>' + sobre(c, cerrada, 'Abrir la postal de ' + NOMBRE[c.de]) +
           (espera ? '<div class="momento" id="momento">' + preguntaMomento(false) + '</div>'
-            : '<p class="ayuda">' + (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : 'Toca el lacre para abrir tu postal') + '</p>') + '</div>' +
+            : '<p class="ayuda">' + (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) + ' a las 00:01' : 'Toca el lacre para abrir tu postal') + '</p>') + '</div>' +
         (cerrada ? '' : '<div class="estado estado-carta"' + (abierta ? '' : ' hidden') + '><div class="postal-persp' + (c.xl ? ' xl' : '') + '"><button class="postal" type="button" aria-label="Dar la vuelta a la postal">' +
           '<span class="cara cara-delante"><span class="washi"></span>' + delante(c) + '</span>' +
           '<span class="cara cara-detras' + (c.xl ? ' hoja' : '') + '">' + detras(c, '<span class="frase' + (c.xl ? ' frase-larga' : '') + '">' + esc(c.frase) + '</span>') + '</span>' +
@@ -621,6 +621,7 @@
     else if (Bote.hay && ruta() === '/bote/meter') Bote.verMeter();
     else if (ruta() === '/postales') verBuzon();
     else verInicio();
+    pintado = resumen();
     scrollTo(0, 0);
   }
   function cargar() {
@@ -637,20 +638,27 @@
   });
 
   /* Con la portada, el buzón o el bote a la vista, mirar si hay algo nuevo */
-  function resumen() { return cartas.map(function (c) { return [c.id, c.desde, c.cerrada, c.abierta, c.valeVisto, c.canjeado].join(); }).join(';') + Bote.resumen(); }
+  var pintado = ''; // lo que se ve ahora mismo
+  function resumen() { return cartas.map(function (c) { return [c.id, c.desde, !!cerradaAun(c), c.abierta, c.valeVisto, c.canjeado].join(); }).join(';') + Bote.resumen(); }
   function mirar() {
     var r = ruta(), vistas = { '/': verInicio, '/postales': verBuzon, '/bote': Bote.ver };
+    var c = r.indexOf('/carta/') === 0 && carta(idRuta());
+    if (c && $('.sobre-bloqueado')) vistas[r] = function () { verCarta(c.id); }; // esperando delante del sobre
     function parar() { return document.hidden || animando || !yo || ruta() !== r || !vistas[r] || $('.velo') || Bote.ocupado(); }
     if (parar()) return;
-    var antes = resumen();
     Promise.all([A.listar(), Bote.cargar()]).then(function (l) {
       if (parar()) return;
       cartas = l[0];
-      if (resumen() !== antes) { var y = scrollY; vistas[r](); scrollTo(0, y); }
+      if (resumen() !== pintado) { var y = scrollY; vistas[r](); pintado = resumen(); scrollTo(0, y); }
     }).catch(function () { /* sin conexión: ya se mirará luego */ });
   }
   document.addEventListener('visibilitychange', mirar);
   setInterval(mirar, 60000);
+  (function alAbrir() { // justo cuando se abren las del día
+    var d = new Date(); d.setHours(0, 1, 1, 0);
+    if (d <= Date.now()) d.setDate(d.getDate() + 1);
+    setTimeout(function () { mirar(); alAbrir(); }, d - Date.now());
+  })();
 
   (function arrancar() {
     if (!A.prueba) {
