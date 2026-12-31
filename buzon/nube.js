@@ -143,6 +143,36 @@
       });
     },
 
+    /* El bote de planes. El texto de un papelito ajeno que sigue dentro llega vacío. */
+    bote: {
+      listar: function () {
+        return llamar('bote_listar', { p_yo: yo }).then(function (l) {
+          return Promise.all(l.map(function (p) {
+            p.texto = '';
+            if (!p.cuerpo) return p;
+            return descifrar(p.id, p.de, p.cuerpo).then(function (x) { p.texto = x.texto; return p; },
+              function () { console.warn('Papelito ilegible: ' + p.id); return null; });
+          }));
+        }).then(function (l) { return l.filter(Boolean); });
+      },
+      meter: function (p) {
+        return cifrar(p.id, yo, { texto: p.texto }).then(function (t) { return llamar('bote_meter', { p_yo: yo, p_id: p.id, p_tamano: p.tamano, p_cuerpo: t }); });
+      },
+      quitar: function (id) { return llamar('bote_quitar', { p_yo: yo, p_id: id }); },
+      sacar: function (tamano, menos) { return llamar('bote_sacar', { p_yo: yo, p_tamano: tamano, p_menos: menos }); },
+      devolver: function (id) { return llamar('bote_devolver', { p_id: id }); },
+      hecho: function (id, si) { return llamar('bote_hecho', { p_id: id, p_hecho: si }); },
+      ponerFoto: function (id, url) {
+        return cifrar(id, 'foto', { foto: url }).then(function (t) { return llamar('bote_hecho', { p_id: id, p_hecho: true, p_foto: t }); });
+      },
+      foto: function (id, version) {
+        var clave = 'foto-' + id + '-' + version;
+        return leerCache(clave).then(function (t) {
+          return t || llamar('bote_foto', { p_id: id }).then(function (t) { if (t) guardarCache(clave, t); return t; });
+        }).then(function (t) { return t ? descifrar(id, 'foto', t).then(function (x) { return x.foto; }) : ''; });
+      }
+    },
+
     cambiarDia: function (id, desde) {
       return llamar('buzon_fecha', { p_yo: yo, p_id: id, p_desde: desde || null });
     },

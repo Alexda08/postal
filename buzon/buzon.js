@@ -79,7 +79,7 @@
       '<div class="titulo-fila"><h1 class="titulo" tabindex="-1">' + esc(titulo) + '</h1>' +
       '<img class="elefante-cabecera" src="../assets/elefante.svg" width="46" height="29" alt=""></div></header>';
   }
-  function atras() { return '<button class="enlace atras" type="button" data-ir="/">Volver al buzón</button>'; }
+  function atras(a, texto) { return '<button class="enlace atras" type="button" data-ir="' + (a || '/postales') + '">' + (texto || 'Volver al buzón') + '</button>'; }
 
   function delante(c) {
     return '<span class="foto-marco">' +
@@ -162,8 +162,8 @@
     base = '#' + l.todo;
     if (location.hash.indexOf(base) !== 0) history.replaceState(null, '', base + '/');
     pantalla.innerHTML = '<div class="quien">' + dibujoBuzon() + '<p class="escena-texto">Abriendo el buzón...</p></div>';
-    return A.entrar(l.yo, l.llave).then(A.listar).then(function (c) {
-      yo = l.yo; cartas = c;
+    return A.entrar(l.yo, l.llave).then(function () { return Promise.all([A.listar(), Bote.cargar()]); }).then(function (r) {
+      yo = l.yo; cartas = r[0];
       try { localStorage.setItem(LLAVE, l.todo); } catch (e) { /* modo privado */ }
       pintar();
     }).catch(function (e) {
@@ -184,7 +184,18 @@
       '<g class="bandera"><path d="M176 76 V24 h24 v15 h-24" fill="#E8875E"/><circle cx="176" cy="76" r="3.500" fill="#3A2A20"/></g></svg>';
   }
 
-  function verBuzon() {
+  /* La portada: a las postales o al bote */
+  function verInicio() {
+    function lugar(a, dibujo, nombre, nota) {
+      return '<button class="lugar" type="button" data-ir="' + a + '"><span class="lugar-dibujo">' + dibujo + '</span><span class="lugar-nombre">' + nombre + '</span><span class="lugar-nota">' + nota + '</span></button>';
+    }
+    var e = estadoBuzon();
+    pantalla.innerHTML = cabecera('Entre Alex y Andrea', 'Hola, ' + NOMBRE[yo]) + '<div class="portada">' +
+      lugar('/postales', dibujoBuzon(e.nuevas.length), 'El buzón', e.texto) +
+      (Bote.hay ? lugar('/bote', Bote.dibujo(), 'El bote de planes', Bote.estado()) : '') + '</div>';
+  }
+
+  function estadoBuzon() {
     var mias = recibidas();
     var nuevas = mias.filter(function (c) { return !c.abierta && !cerradaAun(c) && !c.cuando; });
     var guardadas = mias.filter(guardada).length;
@@ -192,10 +203,15 @@
     var texto = nuevas.length === 1 ? 'Tienes una postal sin abrir' : nuevas.length ? 'Tienes ' + nuevas.length + ' postales sin abrir'
       : guardadas ? (guardadas === 1 ? 'Tienes un sobre guardado para su momento' : 'Tienes ' + guardadas + ' sobres guardados para su momento')
       : enCamino ? 'Hay un sobre esperando su día' : 'Hoy no hay nada nuevo';
+    return { nuevas: nuevas, texto: texto };
+  }
+
+  function verBuzon() {
+    var e = estadoBuzon(), nuevas = e.nuevas, texto = e.texto;
     var dibujo = dibujoBuzon(nuevas.length);
     var primera = nuevas[nuevas.length - 1];
 
-    pantalla.innerHTML = cabecera('Entre Alex y Andrea', 'El buzón de ' + NOMBRE[yo]) +
+    pantalla.innerHTML = atras('/', 'Volver al inicio') + cabecera('Entre Alex y Andrea', 'El buzón de ' + NOMBRE[yo]) +
       '<div class="escena">' + (primera ? '<button type="button" data-ir="/carta/' + esc(primera.id) + '" aria-label="Coger la postal del buzón">' + dibujo + '</button>' : '<div>' + dibujo + '</div>') +
       '<p class="escena-texto">' + texto + '</p></div>' +
       '<button class="boton" type="button" data-ir="/escribir">Escribir una postal a ' + NOMBRE[otro()] + '</button>' +
@@ -237,7 +253,7 @@
   /* ── Leer una carta ────────────────────────────────── */
   function verCarta(id) {
     var c = carta(id);
-    if (!c || (c.para !== yo && c.de !== yo)) { location.replace(base + '/'); return; }
+    if (!c || (c.para !== yo && c.de !== yo)) { location.replace(base + '/postales'); return; }
     var mia = c.de === yo;
     var cerrada = !mia && cerradaAun(c);
     var abierta = mia || c.abierta;
@@ -266,7 +282,7 @@
   function preguntaMomento(si) {
     return si
       ? '<p class="escena-texto">¿Es el momento?</p><p class="ayuda">Una vez abierta, ya no se puede volver a cerrar.</p>' +
-        '<button class="boton" type="button" data-momento="abrir">Sí, abrirla</button><button class="enlace" type="button" data-ir="/">Todavía no</button>'
+        '<button class="boton" type="button" data-momento="abrir">Sí, abrirla</button><button class="enlace" type="button" data-ir="/postales">Todavía no</button>'
       : '<p class="ayuda">Guárdala hasta entonces. Cuando llegue el momento, toca el lacre.</p>';
   }
 
@@ -374,7 +390,7 @@
     if (!v) return;
     v.remove();
     if (c && c.para === yo && !c.valeVisto) { marcar(c, { valeVisto: true }); avisar('Guardado en tus vales'); }
-    var b = $('.sorpresa'); if (b) b.focus();
+    var b = $('.sorpresa') || $('#sacar') || $('.titulo'); if (b) b.focus({ preventScroll: true });
   }
 
   /* ── Escribir ──────────────────────────────────────── */
@@ -450,6 +466,12 @@
 
   /* Encoger la foto en el propio móvil: máx. 1200 px, JPG 80 */
   function cargarFoto(archivo) {
+    encoger(archivo, function (foto) {
+      borrador.foto = foto; borrador.x = borrador.y = 50;
+      if ($('#marco')) { error('foto'); pintarFoto(); }
+    }, function () { error('foto', 'Esta foto no se puede abrir. Prueba con otra o con una captura de pantalla.'); });
+  }
+  function encoger(archivo, bien, mal) {
     var url = URL.createObjectURL(archivo), img = new Image();
     img.onload = function () {
       var f = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -457,10 +479,9 @@
       lienzo.width = Math.round(img.naturalWidth * f); lienzo.height = Math.round(img.naturalHeight * f);
       lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
       URL.revokeObjectURL(url);
-      borrador.foto = lienzo.toDataURL('image/jpeg', .8); borrador.x = borrador.y = 50;
-      if ($('#marco')) { error('foto'); pintarFoto(); }
+      bien(lienzo.toDataURL('image/jpeg', .8));
     };
-    img.onerror = function () { URL.revokeObjectURL(url); error('foto', 'Esta foto no se puede abrir. Prueba con otra o con una captura de pantalla.'); };
+    img.onerror = function () { URL.revokeObjectURL(url); mal(); };
     img.src = url;
   }
 
@@ -498,7 +519,7 @@
   }
 
   function cerrarYEnviar(c) {
-    function fin() { animando = false; ir('/'); avisar('Ya está en el buzón de ' + NOMBRE[c.para]); }
+    function fin() { animando = false; ir('/postales'); avisar('Ya está en el buzón de ' + NOMBRE[c.para]); }
     if (sinMovimiento()) return fin();
     animando = true;
     pantalla.innerHTML = '<div class="centro">' + sobre(c, false, 'Sobre') + '</div>';
@@ -516,6 +537,7 @@
     if (!el) return;
     var d = el.dataset, c;
     if (d.ir) ir(d.ir);
+    else if (d.bote) Bote.clic(el);
     else if ('reintentar' in d) location.reload();
     else if (d.soy) { guardarQuien(d.soy); pestana = 'recibidas'; ir('/'); pintar(); }
     else if ('cambiar' in d) { guardarQuien(null); borrador = nuevoBorrador(); pintar(); }
@@ -545,7 +567,8 @@
   });
   pantalla.addEventListener('input', function (e) {
     var t = e.target; error('enviar');
-    if (t.id === 'pie') { borrador.pie = t.value; pintarPie(); }
+    if (t.id === 'plan-texto') Bote.escribir(t.value);
+    else if (t.id === 'pie') { borrador.pie = t.value; pintarPie(); }
     else if (t.id === 'frase') { borrador.frase = t.value; comprobarFrase(); }
     else if (t.id === 'desde') { eligeDia().desde = t.value; error('dia'); }
     else if (t.id === 'cuando') borrador.cuando = t.value;
@@ -553,12 +576,14 @@
   });
   pantalla.addEventListener('change', function (e) {
     if (e.target.id === 'archivo' && e.target.files[0]) { cargarFoto(e.target.files[0]); e.target.value = ''; }
+    else if (e.target.id === 'foto-plan' && e.target.files[0]) { Bote.ponerFoto(e.target.files[0]); e.target.value = ''; }
   });
   pantalla.addEventListener('submit', function (e) { e.preventDefault();
     if (e.target.id === 'pegar') {
       var l = leerLlave($('#enlace').value.trim());
       if (l) entrar(l); else error('enlace', 'Ese enlace no está entero. Cópialo otra vez.');
-    } else if (!animando) enviar();
+    } else if (e.target.id === 'form-plan') Bote.meter();
+    else if (!animando) enviar();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarVale(); });
 
@@ -580,6 +605,11 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { pantalla.addEventListener(n, function () { arrastre = null; }); });
 
+  var Bote = window.crearBote({
+    A: A, $: $, esc: esc, pantalla: pantalla, NOMBRE: NOMBRE, ruta: ruta, ir: ir, atras: atras, cabecera: cabecera, avisar: avisar,
+    error: error, encoger: encoger, diaMes: diaMes, sinMovimiento: sinMovimiento, otro: otro, yo: function () { return yo; }
+  });
+
   /* ── Rutas ─────────────────────────────────────────── */
   function pintar() {
     animando = false; edicion = null;
@@ -587,7 +617,10 @@
     if (!yo) { if (A.prueba) verQuien(); else verSinLlave(); }
     else if (ruta() === '/escribir') verEscribir();
     else if (ruta().indexOf('/carta/') === 0) verCarta(idRuta());
-    else verBuzon();
+    else if (Bote.hay && ruta() === '/bote') Bote.entrar();
+    else if (Bote.hay && ruta() === '/bote/meter') Bote.verMeter();
+    else if (ruta() === '/postales') verBuzon();
+    else verInicio();
     scrollTo(0, 0);
   }
   function cargar() {
@@ -603,15 +636,17 @@
     var h = $('.titulo'); if (h) h.focus({ preventScroll: true });
   });
 
-  /* Con el buzón a la vista, mirar si ha llegado algo */
-  function resumen() { return cartas.map(function (c) { return [c.id, c.desde, c.cerrada, c.abierta, c.valeVisto, c.canjeado].join(); }).join(';'); }
+  /* Con la portada, el buzón o el bote a la vista, mirar si hay algo nuevo */
+  function resumen() { return cartas.map(function (c) { return [c.id, c.desde, c.cerrada, c.abierta, c.valeVisto, c.canjeado].join(); }).join(';') + Bote.resumen(); }
   function mirar() {
-    if (document.hidden || animando || !yo || ruta() !== '/') return;
+    var r = ruta(), vistas = { '/': verInicio, '/postales': verBuzon, '/bote': Bote.ver };
+    function parar() { return document.hidden || animando || !yo || ruta() !== r || !vistas[r] || $('.velo') || Bote.ocupado(); }
+    if (parar()) return;
     var antes = resumen();
-    A.listar().then(function (l) {
-      if (animando || ruta() !== '/') return;
-      cartas = l;
-      if (resumen() !== antes) { var y = scrollY; verBuzon(); scrollTo(0, y); }
+    Promise.all([A.listar(), Bote.cargar()]).then(function (l) {
+      if (parar()) return;
+      cartas = l[0];
+      if (resumen() !== antes) { var y = scrollY; vistas[r](); scrollTo(0, y); }
     }).catch(function () { /* sin conexión: ya se mirará luego */ });
   }
   document.addEventListener('visibilitychange', mirar);
