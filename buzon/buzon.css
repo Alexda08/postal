@@ -149,6 +149,13 @@
 .desplegada .sorpresa { top: auto; bottom: 36px; }
 .desplegada .sorpresa ~ .centro { padding-bottom: 110px; }
 
+/* ── Cambiar el día de una postal enviada ─────────────── */
+.cambio-dia { width: 100%; max-width: 350px; margin: 14px auto 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cambio-dia .ayuda { margin: 0; }
+.cambio-dia #zona-dia { width: 100%; }
+.cambio-dia .paso-titulo { margin: 6px 0; }
+.cambio-dia .boton { margin-top: 12px; }
+
 /* ── Aviso ────────────────────────────────────────────── */
 .aviso {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10;
@@ -161,5 +168,5 @@
 @media (prefers-reduced-motion: reduce) { .bandera { transition: none; } }
 
 /* Móviles bajitos o estrechos */
-@media (max-height: 700px) { .sorpresa { top: auto; bottom: 16px; } }
+@media (max-height: 700px) { .sorpresa { top: auto; bottom: 16px; } .sorpresa ~ .centro .cambio-dia { padding-bottom: 96px; } }
 @media (max-width: 379px) { .papel .linea-direccion { font-size: 4.5vw; } }

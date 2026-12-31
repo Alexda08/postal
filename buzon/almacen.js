@@ -2,10 +2,11 @@
 //  Dónde se guardan las cartas del buzón.
 //  VERSIÓN DE PRUEBA: solo en este navegador (IndexedDB). Una carta enviada
 //  aquí NO llega a otro móvil. La de verdad es nube.js, con estas mismas
-//  tres funciones; se usa en cuanto config.js tiene la dirección de Supabase.
+//  cuatro funciones; se usa en cuanto config.js tiene la dirección de Supabase.
 //    listar()            → Promise<carta[]>  (con las marcas ya aplicadas)
 //    enviar(carta)       → Promise
 //    marcar(id, marcas)  → Promise           ({ abierta, valeVisto, canjeado })
+//    cambiarDia(id, dia) → Promise<bool>     (false si ya estaba abierta)
 // ─────────────────────────────────────────────────────────────
 window.Almacen = (function () {
   'use strict';
@@ -88,6 +89,18 @@ window.Almacen = (function () {
     enviar: function (carta) {
       return abrir().then(function (db) {
         return escribir(db, 'cartas', function (t) { t.add(carta); });
+      });
+    },
+
+    cambiarDia: function (id, desde) {
+      return abrir().then(function (db) {
+        return todo(db, 'marcas').then(function (marcas) {
+          if (marcas.some(function (m) { return m.id === id && m.abierta; })) return false;
+          return escribir(db, 'cartas', function (t) {
+            var r = t.get(id);
+            r.onsuccess = function () { r.result.desde = desde; t.put(r.result); };
+          }).then(function () { return true; });
+        });
       });
     },
 

@@ -143,6 +143,10 @@
       });
     },
 
+    cambiarDia: function (id, desde) {
+      return llamar('buzon_fecha', { p_yo: yo, p_id: id, p_desde: desde || null });
+    },
+
     marcar: function (id, m) {
       return llamar('buzon_marcar', {
         p_yo: yo, p_id: id,

@@ -53,6 +53,8 @@
   function enviadas() { return cartas.filter(function (c) { return c.de === yo; }); }
   function claseLacre(de) { return de === 'andrea' ? ' de-andrea' : ''; }
   function nuevoBorrador() { return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), foto: '', x: 50, y: 50, pie: '', frase: '', xl: false, vale: null, conDia: false, desde: '' }; }
+  var edicion = null; // { conDia, desde } mientras se cambia el día de una postal ya enviada
+  function eligeDia() { return edicion || borrador; }
   function manana() {
     var d = new Date(); d.setDate(d.getDate() + 1);
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -240,8 +242,43 @@
           '<span class="cara cara-delante"><span class="washi"></span>' + delante(c) + '</span>' +
           '<span class="cara cara-detras' + (c.xl ? ' hoja' : '') + '">' + detras(c, '<span class="frase' + (c.xl ? ' frase-larga' : '') + '">' + esc(c.frase) + '</span>') + '</span>' +
           '</button></div><p class="ayuda ayuda-giro">Toca la postal para darle la vuelta</p></div>') +
+        (mia && !c.abierta ? '<div class="cambio-dia" id="cambio-dia"></div>' : '') +
       '</div>';
+    if (mia && !c.abierta) pintarCambio(c);
     if (abierta) ajustar($('.frase'), 15);
+  }
+
+  /* Mientras no la haya abierto, quien la envía puede cambiarle el día */
+  function pintarCambio(c) {
+    $('#cambio-dia').innerHTML = edicion
+      ? '<h2 class="paso-titulo">¿Cuándo la puede abrir?</h2><div id="zona-dia"></div><p class="error" id="error-dia" role="alert" hidden></p>' +
+        '<button class="boton" type="button" data-cambio="guardar">Guardar el día</button><button class="enlace" type="button" data-cambio="no">Dejarlo como estaba</button>'
+      : '<p class="ayuda">' + (cerradaAun(c) ? 'Se abre el ' + diaMes(abreEl(c)) : NOMBRE[c.para] + ' ya la puede abrir') + '</p>' +
+        '<button class="enlace" type="button" data-cambio="si">Cambiar el día</button>';
+    if (edicion) pintarDia();
+  }
+  function cambiarDia(c, que) {
+    if (que === 'guardar') return guardarDia(c);
+    edicion = que === 'si' ? { conDia: c.desde >= manana(), desde: c.desde >= manana() ? c.desde : '' } : null;
+    pintarCambio(c);
+    $(edicion ? '[data-dia][aria-pressed="true"]' : '[data-cambio="si"]').focus({ preventScroll: true });
+    if (edicion) $('#cambio-dia').scrollIntoView({ block: 'nearest' });
+  }
+  function guardarDia(c) {
+    var desde = edicion.conDia ? edicion.desde : '', boton = $('[data-cambio="guardar"]');
+    if (edicion.conDia && !(desde >= manana())) { error('dia', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
+    boton.disabled = true; boton.textContent = 'Guardando...';
+    A.cambiarDia(c.id, desde).then(function (hecho) {
+      if (hecho) c.desde = desde; else c.abierta = true;
+      avisar(hecho ? (desde ? 'Ahora se abre el ' + diaMes(abreEl(c)) : 'Ya la puede abrir') : NOMBRE[c.para] + ' ya la ha abierto: el día no se puede cambiar.');
+      if (idRuta() !== c.id) return; // se ha ido a otra pantalla mientras guardaba
+      edicion = null;
+      if (hecho) { pintarCambio(c); $('[data-cambio="si"]').focus({ preventScroll: true }); } else $('#cambio-dia').remove();
+    }).catch(function () {
+      if (idRuta() !== c.id || !edicion) return avisar('No se ha podido cambiar el día. Vuelve a probarlo.');
+      boton.disabled = false; boton.textContent = 'Guardar el día';
+      error('dia', 'No se ha podido guardar. Vuelve a probarlo.');
+    });
   }
 
   /* La letra, de 23 px hacia abajo hasta que quepa. Devuelve si cabe. */
@@ -375,7 +412,7 @@
   }
 
   function pintarDia() {
-    var b = borrador;
+    var b = eligeDia();
     $('#zona-dia').innerHTML = '<div class="opciones"><button class="opcion" type="button" data-dia="no" aria-pressed="' + !b.conDia + '">En cuanto llegue</button>' +
       '<button class="opcion" type="button" data-dia="si" aria-pressed="' + b.conDia + '">Un día concreto</button></div>' +
       (b.conDia ? '<label class="campo" style="margin-top:12px">No se abre hasta el<input type="date" id="desde" min="' + manana() + '" value="' + esc(b.desde) + '"></label>' : '');
@@ -462,7 +499,8 @@
       if (el.id === 'pasar-xl') { var f = $('#frase'); f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
       else $('#tamanos [data-tamano="' + d.tamano + '"]').focus();
     }
-    else if (d.dia) { borrador.conDia = d.dia === 'si'; if (borrador.conDia && !borrador.desde) borrador.desde = manana(); pintarDia(); $('[data-dia="' + d.dia + '"]').focus(); }
+    else if (d.dia) { var b = eligeDia(); b.conDia = d.dia === 'si'; if (b.conDia && !b.desde) b.desde = manana(); error('dia'); pintarDia(); $('[data-dia="' + d.dia + '"]').focus(); }
+    else if (d.cambio) cambiarDia(carta(idRuta()), d.cambio);
     else if (el.classList.contains('guardar')) cerrarVale();
     else if (el.classList.contains('sorpresa')) abrirVale(carta(idRuta()));
     else if (el.classList.contains('sobre')) abrirSobre(carta(idRuta()));
@@ -474,7 +512,7 @@
     var t = e.target; error('enviar');
     if (t.id === 'pie') { borrador.pie = t.value; pintarPie(); }
     else if (t.id === 'frase') { borrador.frase = t.value; comprobarFrase(); }
-    else if (t.id === 'desde') borrador.desde = t.value;
+    else if (t.id === 'desde') { eligeDia().desde = t.value; error('dia'); }
     else if (t.dataset.v) borrador.vale[t.dataset.v] = t.value;
   });
   pantalla.addEventListener('change', function (e) {
@@ -508,7 +546,7 @@
 
   /* ── Rutas ─────────────────────────────────────────── */
   function pintar() {
-    animando = false;
+    animando = false; edicion = null;
     pantalla.classList.remove('desplegada');
     if (!yo) { if (A.prueba) verQuien(); else verSinLlave(); }
     else if (ruta() === '/escribir') verEscribir();
@@ -530,7 +568,7 @@
   });
 
   /* Con el buzón a la vista, mirar si ha llegado algo */
-  function resumen() { return cartas.map(function (c) { return [c.id, c.cerrada, c.abierta, c.valeVisto, c.canjeado].join(); }).join(';'); }
+  function resumen() { return cartas.map(function (c) { return [c.id, c.desde, c.cerrada, c.abierta, c.valeVisto, c.canjeado].join(); }).join(';'); }
   function mirar() {
     if (document.hidden || animando || !yo || ruta() !== '/') return;
     var antes = resumen();
