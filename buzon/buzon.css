@@ -127,6 +127,28 @@
 .opcion { min-height: 48px; text-align: center; border: 1px solid var(--borde-papel); border-radius: 6px; background: var(--papel); font-size: 15px; }
 .opcion[aria-pressed="true"] { border: 2px solid var(--acento); }
 
+/* ── Postal XL ────────────────────────────────────────── */
+.postal-persp.xl { perspective-origin: 50% 116px; transition: height var(--dur-giro) cubic-bezier(.3,.7,.3,1); }
+.xl .postal { transform-origin: 50% 116px; transition: transform var(--dur-giro) cubic-bezier(.3,.7,.3,1), height var(--dur-giro) cubic-bezier(.3,.7,.3,1); }
+.xl .postal.girada { transform: rotateY(180deg); }
+.xl .cara-delante { bottom: auto; height: 232px; }
+.cara-detras.hoja { bottom: auto; min-height: 232px; flex-direction: column; gap: 18px; padding: 18px; }
+.hoja .separador { display: none; }
+.hoja .detras-direccion { flex: none; width: 100%; }
+.hoja .linea-direccion { width: 58%; }
+.hoja .frase-larga {
+  flex: none; width: 100%; overflow: visible;
+  font-size: 23px; line-height: 30px;
+  background: repeating-linear-gradient(transparent 0 29px, #EADFC9 29px 30px);
+}
+.hoja .firma { font-size: 25px; }
+.papel-xl { aspect-ratio: auto; }
+.papel-xl .hoja { position: relative; inset: auto; }
+.papel-xl .frase-larga { display: block; min-height: 240px; overflow: hidden; }
+.pasar-xl { align-self: flex-start; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--acento); border-radius: 22px; background: var(--papel); font-size: 15px; color: var(--acento-oscuro); }
+.desplegada .sorpresa { top: auto; bottom: 36px; }
+.desplegada .sorpresa ~ .centro { padding-bottom: 110px; }
+
 /* ── Aviso ────────────────────────────────────────────── */
 .aviso {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10;

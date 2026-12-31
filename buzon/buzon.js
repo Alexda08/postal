@@ -52,7 +52,7 @@
   function recibidas() { return cartas.filter(function (c) { return c.para === yo; }); }
   function enviadas() { return cartas.filter(function (c) { return c.de === yo; }); }
   function claseLacre(de) { return de === 'andrea' ? ' de-andrea' : ''; }
-  function nuevoBorrador() { return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), foto: '', x: 50, y: 50, pie: '', frase: '', vale: null, conDia: false, desde: '' }; }
+  function nuevoBorrador() { return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), foto: '', x: 50, y: 50, pie: '', frase: '', xl: false, vale: null, conDia: false, desde: '' }; }
   function manana() {
     var d = new Date(); d.setDate(d.getDate() + 1);
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -90,6 +90,12 @@
       '<span class="sello"><img src="../assets/elefante.svg" width="32" height="20" alt=""></span>' +
       '<span class="matasellos"><span>' + d.getDate() + '</span><span>' + MESES[d.getMonth()].toUpperCase() + '</span></span>' +
       lineas.map(function (l) { return '<span class="linea-direccion">' + esc(l) + '</span>'; }).join('') + '</span>';
+  }
+
+  /* El reverso. En la postal XL es una hoja que crece con el texto. */
+  function detras(c, texto) {
+    var firma = '<span class="firma">— ' + NOMBRE[c.de] + '</span>';
+    return c.xl ? direccion(c) + texto + firma : '<span class="detras-texto">' + texto + firma + '</span>' + direccion(c);
   }
 
   function sobre(c, cerrado, etiqueta) {
@@ -230,9 +236,9 @@
       '<div class="centro">' +
         '<div class="estado estado-sobre"' + (abierta ? ' hidden' : '') + '>' + sobre(c, cerrada, 'Abrir la postal de ' + NOMBRE[c.de]) +
           '<p class="ayuda">' + (cerrada ? 'Se abre el ' + diaMes(abreEl(c)) : 'Toca el lacre para abrir tu postal') + '</p></div>' +
-        (cerrada ? '' : '<div class="estado estado-carta"' + (abierta ? '' : ' hidden') + '><div class="postal-persp"><button class="postal" type="button" aria-label="Dar la vuelta a la postal">' +
+        (cerrada ? '' : '<div class="estado estado-carta"' + (abierta ? '' : ' hidden') + '><div class="postal-persp' + (c.xl ? ' xl' : '') + '"><button class="postal" type="button" aria-label="Dar la vuelta a la postal">' +
           '<span class="cara cara-delante"><span class="washi"></span>' + delante(c) + '</span>' +
-          '<span class="cara cara-detras"><span class="detras-texto"><span class="frase">' + esc(c.frase) + '</span><span class="firma">— ' + NOMBRE[c.de] + '</span></span>' + direccion(c) + '</span>' +
+          '<span class="cara cara-detras' + (c.xl ? ' hoja' : '') + '">' + detras(c, '<span class="frase' + (c.xl ? ' frase-larga' : '') + '">' + esc(c.frase) + '</span>') + '</span>' +
           '</button></div><p class="ayuda ayuda-giro">Toca la postal para darle la vuelta</p></div>') +
       '</div>';
     if (abierta) ajustar($('.frase'), 15);
@@ -241,11 +247,24 @@
   /* La letra, de 23 px hacia abajo hasta que quepa. Devuelve si cabe. */
   function ajustar(el, minimo) {
     if (!el || !el.clientHeight) return true;
+    if (el.classList.contains('frase-larga')) { // postal XL: crece la hoja, no se encoge la letra
+      if (el.tagName === 'TEXTAREA') { var y = scrollY; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; if (scrollY !== y) scrollTo(0, y); }
+      return true;
+    }
     var s = 23;
     function poner() { el.style.fontSize = s + 'px'; el.style.lineHeight = s < 20 ? '1.08' : (s <= 21 ? '1.15' : '1.2'); }
     poner();
     while (el.scrollHeight > el.clientHeight + 1 && s > minimo) { s -= 0.5; poner(); }
     return el.scrollHeight <= el.clientHeight + 1;
+  }
+
+  function girar(el) {
+    var girada = el.classList.toggle('girada'), xl = el.parentNode.classList.contains('xl');
+    $('.ayuda-giro').textContent = girada ? 'Toca otra vez para ver la foto' : 'Toca la postal para darle la vuelta';
+    if (!xl) return;
+    el.style.height = el.parentNode.style.height = girada ? getComputedStyle(el.querySelector('.hoja')).height : '';
+    pantalla.classList.toggle('desplegada', girada);
+    if (scrollY) scrollTo({ top: 0, behavior: sinMovimiento() ? 'auto' : 'smooth' });
   }
 
   function abrirSobre(c) {
@@ -297,7 +316,7 @@
 
   /* ── Escribir ──────────────────────────────────────── */
   function verEscribir() {
-    var b = borrador, yoCarta = { de: yo, para: otro() };
+    var b = borrador;
     pantalla.innerHTML = atras() + cabecera('Una postal nueva', 'Para ' + NOMBRE[otro()]) +
       '<form class="escribir" novalidate>' +
         '<section class="paso"><h2 class="paso-titulo">La foto</h2>' +
@@ -306,14 +325,29 @@
           '<div class="fila" id="fila-foto"></div><p class="error" id="error-foto" role="alert" hidden></p>' +
           '<label class="campo">Pie de foto<input id="pie" maxlength="24" autocomplete="off" value="' + esc(b.pie) + '"></label></section>' +
         '<section class="paso"><h2 class="paso-titulo">Por detrás</h2>' +
-          '<div class="papel"><div class="cara cara-detras"><span class="detras-texto"><textarea class="frase frase-editor" id="frase" aria-label="Tu mensaje" placeholder="Escribe aquí...">' + esc(b.frase) + '</textarea><span class="firma">— ' + NOMBRE[yo] + '</span></span>' + direccion(yoCarta) + '</div></div>' +
-          '<p class="error" id="error-frase" role="alert" hidden></p></section>' +
+          '<div class="opciones" id="tamanos"></div><div id="zona-frase"></div>' +
+          '<p class="error" id="error-frase" role="alert" hidden></p><button class="pasar-xl" id="pasar-xl" type="button" data-tamano="xl" hidden>Pasarla a postal XL</button></section>' +
         '<section class="paso"><h2 class="paso-titulo">Dentro del sobre</h2><div id="zona-vale"></div></section>' +
         '<section class="paso"><h2 class="paso-titulo">¿Cuándo la puede abrir?</h2><div id="zona-dia"></div></section>' +
         '<div class="paso"><p class="error" id="error-enviar" role="alert" hidden></p><button class="boton" type="submit">Cerrar el sobre y enviar</button></div>' +
       '</form>';
-    pintarFoto(); pintarVale(); pintarDia();
-    ajustar($('#frase'), 16);
+    pintarFoto(); pintarFrase(); pintarVale(); pintarDia();
+  }
+
+  function pintarFrase() {
+    var xl = borrador.xl;
+    $('#tamanos').innerHTML = '<button class="opcion" type="button" data-tamano="normal" aria-pressed="' + !xl + '">Postal</button>' +
+      '<button class="opcion" type="button" data-tamano="xl" aria-pressed="' + xl + '">Postal XL</button>';
+    $('#zona-frase').innerHTML = '<div class="papel' + (xl ? ' papel-xl' : '') + '"><div class="cara cara-detras' + (xl ? ' hoja' : '') + '">' +
+      detras({ de: yo, para: otro(), xl: xl }, '<textarea class="frase frase-editor' + (xl ? ' frase-larga' : '') + '" id="frase" aria-label="Tu mensaje" placeholder="' + (xl ? 'Escribe todo lo que quieras...' : 'Escribe aquí...') + '"></textarea>') + '</div></div>';
+    $('#frase').value = borrador.frase;
+    comprobarFrase();
+  }
+  function comprobarFrase() {
+    var cabe = ajustar($('#frase'), 16);
+    error('frase', cabe ? '' : 'No cabe entero en la postal. Acórtalo o usa la XL.');
+    $('#pasar-xl').hidden = cabe;
+    return cabe;
   }
 
   function pintarFoto() {
@@ -369,7 +403,7 @@
     var b = borrador, boton = $('.boton[type="submit"]');
     ['frase', 'enviar'].forEach(function (k) { error(k); });
     if (!b.frase.trim()) { error('frase', 'Falta el mensaje.'); $('#frase').focus(); return; }
-    if (!ajustar($('#frase'), 16)) { error('frase', 'No cabe entero en la postal. Acórtalo un poco.'); $('#frase').focus(); return; }
+    if (!comprobarFrase()) { $('#frase').focus(); return; }
     if (b.vale && !b.vale.titulo.trim()) { error('enviar', 'Escribe por qué es el vale, o quítalo.'); $('[data-v="titulo"]').focus(); return; }
     if (b.conDia && !(b.desde >= manana())) { error('enviar', 'Elige un día a partir de mañana.'); $('#desde').focus(); return; }
 
@@ -377,7 +411,7 @@
     var c = {
       id: b.id, // el mismo si hay que reintentar, para no enviarla dos veces
       de: yo, para: otro(), enviada: Date.now(),
-      foto: b.foto, encuadre: b.x + '% ' + b.y + '%', pie: b.foto ? b.pie.trim() : '', frase: b.frase.trim(),
+      foto: b.foto, encuadre: b.x + '% ' + b.y + '%', pie: b.foto ? b.pie.trim() : '', frase: b.frase.trim(), xl: b.xl,
       desde: b.conDia ? b.desde : '',
       vale: b.vale ? {
         titulo: b.vale.titulo.trim(), sub: b.vale.sub.trim(), icono: b.vale.icono,
@@ -423,19 +457,23 @@
     else if ('foto' in d) $('#archivo').click();
     else if (d.vale) { borrador.vale = d.vale === 'si' ? { titulo: '', sub: '', validez: '', icono: 'canelones' } : null; pintarVale(); var t = $(d.vale === 'si' ? '[data-v="titulo"]' : '.meter-vale'); t.focus(); }
     else if (d.icono) { borrador.vale.icono = d.icono; pintarVale(); $('[data-icono="' + d.icono + '"]').focus(); }
+    else if (d.tamano) {
+      borrador.xl = d.tamano === 'xl'; pintarFrase();
+      if (el.id === 'pasar-xl') { var f = $('#frase'); f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
+      else $('#tamanos [data-tamano="' + d.tamano + '"]').focus();
+    }
     else if (d.dia) { borrador.conDia = d.dia === 'si'; if (borrador.conDia && !borrador.desde) borrador.desde = manana(); pintarDia(); $('[data-dia="' + d.dia + '"]').focus(); }
     else if (el.classList.contains('guardar')) cerrarVale();
     else if (el.classList.contains('sorpresa')) abrirVale(carta(idRuta()));
     else if (el.classList.contains('sobre')) abrirSobre(carta(idRuta()));
     else if (el.classList.contains('postal')) {
-      var girada = el.classList.toggle('girada');
-      $('.ayuda-giro').textContent = girada ? 'Toca otra vez para ver la foto' : 'Toca la postal para darle la vuelta';
+      girar(el);
     }
   });
   pantalla.addEventListener('input', function (e) {
     var t = e.target; error('enviar');
     if (t.id === 'pie') { borrador.pie = t.value; pintarPie(); }
-    else if (t.id === 'frase') { borrador.frase = t.value; error('frase', ajustar(t, 16) ? '' : 'No cabe entero en la postal. Acórtalo un poco.'); }
+    else if (t.id === 'frase') { borrador.frase = t.value; comprobarFrase(); }
     else if (t.id === 'desde') borrador.desde = t.value;
     else if (t.dataset.v) borrador.vale[t.dataset.v] = t.value;
   });
@@ -471,6 +509,7 @@
   /* ── Rutas ─────────────────────────────────────────── */
   function pintar() {
     animando = false;
+    pantalla.classList.remove('desplegada');
     if (!yo) { if (A.prueba) verQuien(); else verSinLlave(); }
     else if (ruta() === '/escribir') verEscribir();
     else if (ruta().indexOf('/carta/') === 0) verCarta(idRuta());
